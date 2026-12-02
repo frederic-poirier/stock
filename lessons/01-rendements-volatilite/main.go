@@ -436,6 +436,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"strconv"
@@ -509,10 +510,10 @@ func run() error {
 	rs := simpleReturns(closes)
 	rl := logReturns(closes)
 	fmt.Printf("simples   n=%d  moyenne=%.6f  ecart-type=%.6f\n",
-		len(rs), mean(rs), stdDev(rs))
+		len(rs), mean(rs), standardDeviation(rs))
 	fmt.Printf("log       n=%d  moyenne=%.6f  ecart-type=%.6f\n",
-		len(rl), mean(rl), stdDev(rl))
-	fmt.Printf("volatilite annuelle=%.6f\n", annualizedVol(stdDev(rl)))
+		len(rl), mean(rl), standardDeviation(rl))
+	fmt.Printf("volatilite annuelle=%.6f\n", annualizedVol(standardDeviation(rl)))
 	fmt.Printf("bonus : SMA20 > SMA50 sur %d jours\n",
 		daysAbove(sma(closes, 20), sma(closes, 50)))
 	return nil
@@ -627,8 +628,19 @@ func num(rec []string, col map[string]int, name string) (float64, error) {
 // jour n'a pas de veille. S'il y a moins de deux cours, renvoyer une
 // tranche vide.
 func simpleReturns(closes []float64) []float64 {
-	// TODO
-	return nil
+	result := make([]float64, 0)
+	if len(closes) < 2 {
+		return result
+	}
+
+	for index, close := range closes {
+		if index == 0 {
+			continue
+		}
+		yesterdayClose := closes[index-1]
+		result = append(result, (close/yesterdayClose)-1)
+	}
+	return result
 }
 
 // logReturns calcule le rendement logarithmique de chaque clôture
@@ -640,16 +652,36 @@ func simpleReturns(closes []float64) []float64 {
 // avoir importé math. S'il y a moins de deux cours, renvoyer une
 // tranche vide.
 func logReturns(closes []float64) []float64 {
-	// TODO
-	return nil
+	result := make([]float64, 0)
+	if len(closes) < 2 {
+		return result
+	}
+
+	for index, close := range closes {
+		if index == 0 {
+			continue
+		}
+		yesterdayClose := closes[index-1]
+		result = append(result, math.Log(close/yesterdayClose))
+	}
+	return result
 }
 
 // mean calcule la moyenne arithmétique : la somme divisée par le
 // nombre de valeurs. Renvoyer 0 si xs est vide, pour ne pas diviser
 // par zéro.
 func mean(xs []float64) float64 {
-	// TODO
-	return 0
+	population := len(xs)
+	if population == 0 {
+		return 0.0
+	}
+
+	var sum float64
+	for _, data := range xs {
+		sum += data
+	}
+
+	return sum / float64(population)
 }
 
 // stdDev calcule l'écart-type, diviseur n-1.
@@ -658,9 +690,22 @@ func mean(xs []float64) float64 {
 //
 // Renvoyer 0 s'il y a moins de deux valeurs : n-1 serait nul. En Go,
 // la racine carrée s'écrit math.Sqrt.
-func stdDev(xs []float64) float64 {
-	// TODO
-	return 0
+func standardDeviation(xs []float64) float64 {
+	population := len(xs)
+	if population == 0 {
+		return 0.0
+	}
+
+	mean := mean(xs)
+	var sumSquaredDev float64
+	for _, data := range xs {
+		deviation := data - mean
+		squaredDeviation := deviation * deviation
+		sumSquaredDev += squaredDeviation
+	}
+
+	variance := sumSquaredDev / float64(population-1)
+	return math.Sqrt(variance)
 }
 
 // annualizedVol passe de l'écart-type quotidien à l'écart-type annuel.
@@ -669,8 +714,7 @@ func stdDev(xs []float64) float64 {
 //
 // sqrt(252) s'écrit math.Sqrt(252).
 func annualizedVol(dailySigma float64) float64 {
-	// TODO
-	return 0
+	return dailySigma * math.Sqrt(252)
 }
 
 // sma calcule la moyenne mobile simple de fenêtre w sur xs.
@@ -680,13 +724,29 @@ func annualizedVol(dailySigma float64) float64 {
 // math.NaN() (importer math) pour qu'on puisse les reconnaître.
 // Renvoyer une tranche de la même longueur que xs.
 func sma(xs []float64, w int) []float64 {
-	// TODO
-	return nil
+	result := make([]float64, 0)
+	for i := range xs {
+		if i < w-1 {
+			result = append(result, math.NaN())
+			continue
+		}
+		result = append(result, mean(xs[i-w+1:i+1]))
+	}
+	return result
 }
 
 // daysAbove compte les indices i où a[i] > b[i]. Ignorer les jours où
 // a ou b vaut math.NaN : la moyenne mobile n'y est pas encore définie.
 func daysAbove(a, b []float64) int {
-	// TODO
-	return 0
+	var above int
+	for i := range a {
+		if math.IsNaN(a[i]) || math.IsNaN(b[i]) {
+			continue
+		}
+
+		if a[i] > b[i] {
+			above++
+		}
+	}
+	return above
 }
