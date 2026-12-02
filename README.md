@@ -19,4 +19,4 @@ go run ./lessons/01-rendements-volatilite
 
 | N° | Titre | Sujets | Dossier |
 | --- | --- | --- | --- |
-| 01 | Barres OHLCV, rendements et volatilité | barre OHLCV, rendement simple, rendement logarithmique, volatilité annualisée, croisement de moyennes mobiles | [lessons/01-rendements-volatilite](lessons/01-rendements-volatilite) |
+| 01 | Barres OHLCV, rendements et volatilité | barre OHLCV, cours ajustés, rendement simple, logarithme, rendement logarithmique, moyenne, écart-type, volatilité annualisée, moyenne mobile | [lessons/01-rendements-volatilite](lessons/01-rendements-volatilite) |
