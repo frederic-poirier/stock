@@ -104,8 +104,14 @@ volatilité annualisée à partir des rendements logarithmiques.
 Source gratuite, sans clé : Market History
 https://getmarkethistory.com/docs/guides/download-historical-price-data/
 
-Le programme interroge :
-https://getmarkethistory.com/api/v1/bars/stocks/us/AAPL/1d?start=2025-01-01&end=2025-12-31&format=csv
+L'échantillon gratuit couvre environ les deux dernières années. La forme
+de la requête :
+
+https://getmarkethistory.com/api/v1/bars/stocks/us/AAPL/1d?start=YYYY-MM-DD&end=YYYY-MM-DD&format=csv
+
+Le programme demande la dernière année révolue, jusqu'à hier UTC. Une
+année glissante reste dans ces deux ans. Une fenêtre fixe, par exemple
+2025-01-01 → 2025-12-31, en sort vers janvier 2027 et la requête échoue.
 
 Environ une requête datée toutes les 30 secondes, par adresse. Les
 horodatages sont en UTC. Le CSV commence par une ligne d'en-tête :
@@ -145,8 +151,6 @@ type Bar struct {
 	Volume float64
 }
 
-const barsURL = "https://getmarkethistory.com/api/v1/bars/stocks/us/AAPL/1d?start=2025-01-01&end=2025-12-31&format=csv"
-
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintf(os.Stderr, "erreur: %v\n", err)
@@ -154,9 +158,22 @@ func main() {
 	}
 }
 
+// aaplDailyURL demande un an de barres quotidiennes AAPL, jusqu'à hier
+// UTC. L'échantillon gratuit couvre environ deux ans : une année
+// glissante y reste, une fenêtre fixe finit par en sortir.
+func aaplDailyURL(now time.Time) string {
+	end := now.UTC().AddDate(0, 0, -1)
+	start := end.AddDate(-1, 0, 0)
+	return fmt.Sprintf(
+		"https://getmarkethistory.com/api/v1/bars/stocks/us/AAPL/1d?start=%s&end=%s&format=csv",
+		start.Format("2006-01-02"),
+		end.Format("2006-01-02"),
+	)
+}
+
 func run() error {
 	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Get(barsURL)
+	resp, err := client.Get(aaplDailyURL(time.Now()))
 	if err != nil {
 		return err
 	}
